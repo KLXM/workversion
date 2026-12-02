@@ -3,7 +3,7 @@
 REDAXO-AddOn: Artikel werden grundsätzlich in einer Arbeitsversion bearbeitet. Die Live-Version ändert sich erst mit „Veröffentlichen“.
 Baut auf dem Core-Plugin `structure/version` auf und ersetzt dessen Leiste.
 
-![Artikel in der Arbeitsversion mit Leiste: zuletzt bearbeitet, Vorschau, Verwerfen, Veröffentlichen](docs/artikel.png)
+![Artikel in der Arbeitsversion mit Leiste: zuletzt bearbeitet, Ansicht, Verwerfen, Veröffentlichen](docs/artikel.png)
 
 ## So arbeitet man damit
 
@@ -15,7 +15,9 @@ Baut auf dem Core-Plugin `structure/version` auf und ersetzt dessen Leiste.
 
 ### Womit beginnen?
 
-Unter beiden Möglichkeiten führt ein Link zur Vorschau: **Arbeitsversion ansehen** und **Live-Seite ansehen** (nur bei Artikeln, die online sind) öffnen die Seite in einem neuen Tab. Der Dialog bleibt offen, so lässt sich erst vergleichen und dann entscheiden.
+**Ansicht** öffnet in einem neuen Tab die Arbeitsversion, die Live-Seite oder beide **nebeneinander**, jeweils als **Desktop** oder **Handy**, beim Vergleich mit gekoppeltem Scrollen. Der Dialog bleibt offen, so lässt sich erst vergleichen und dann entscheiden. Denselben Knopf gibt es in der Leiste über dem Artikel.
+
+Wurde Live **nach** der Arbeitsversion geändert (etwa bei einer alten Arbeitsversion aus dem Core-Plugin), ist **Frisch aus Live beginnen** die empfohlene Wahl, und beim Weiterbearbeiten steht der Hinweis, dass die neueren Live-Änderungen beim Veröffentlichen verloren gingen.
 
 ![Rückfrage beim Bearbeiten: Arbeitsversion weiterbearbeiten oder frisch aus Live beginnen](docs/dialog.png)
 

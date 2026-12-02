@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- **Ansicht**: ein Knopf im Dialog, in der Leiste und in der Erinnerung am Seitenende öffnet (neuer Tab) die Arbeitsversion,
+  die Live-Seite oder beide **nebeneinander**, umschaltbar Desktop/Handy, beim Vergleich mit gekoppeltem Scrollen.
+  Ersetzt die einzelnen Links „Vorschau“, „Arbeitsversion ansehen“ und „Live-Seite ansehen“.
+  Lädt beide Fassungen über den Host des Backends, damit `X-Frame-Options: SAMEORIGIN` den Rahmen erlaubt.
+
 ## 1.2.0
 
 - Schutz vor veralteten Arbeitsversionen: Wurde Live nach der Arbeitsversion geändert (z. B. alte Arbeitsversion aus dem

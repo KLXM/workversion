@@ -105,7 +105,7 @@ final class Ui
         }
 
         return $ep->getSubject() . '<section class="workversion-bar workversion-foot is-open" data-unsaved="' . rex_i18n::msg('workversion_unsaved') . '" aria-label="' . rex_i18n::msg('workversion_foot_label') . '"><strong class="workversion-badge">' . rex_i18n::msg('workversion_badge') . '</strong><span class="workversion-state">' . rex_i18n::msg('workversion_foot') . '</span><span class="workversion-actions">'
-            . self::previewLink($version) . self::form($version, (int) $ep->getParam('ctype'), 'publish', rex_i18n::msg('workversion_publish'), 'btn btn-save') . '</span></section>';
+            . self::viewLink($version, 'btn btn-default') . self::form($version, (int) $ep->getParam('ctype'), 'publish', rex_i18n::msg('workversion_publish'), 'btn btn-save') . '</span></section>';
     }
 
     /** PAGE_STRUCTURE_HEADER: offene Arbeitsversionen kennzeichnen */
@@ -179,7 +179,7 @@ final class Ui
         $state = $open
             ? rex_i18n::msg('workversion_last', WorkVersion::userName($last['user']), self::date($last['date']))
             : rex_i18n::msg($version->hasLive() ? 'workversion_clean' : 'workversion_new');
-        $actions = self::previewLink($version);
+        $actions = self::viewLink($version, 'btn btn-default');
         if ($open) {
             if ($version->hasLive()) {
                 $actions .= self::form($version, $ctype, 'discard', rex_i18n::msg('workversion_discard'), 'btn btn-default', rex_i18n::msg('workversion_discard_confirm'));
@@ -190,10 +190,131 @@ final class Ui
         return '<section class="workversion-bar' . ($open ? ' is-open' : '') . '" data-unsaved="' . rex_i18n::msg('workversion_unsaved') . '" aria-label="' . rex_i18n::msg('workversion_badge') . '"><strong class="workversion-badge">' . rex_i18n::msg('workversion_badge') . '</strong><span class="workversion-state">' . $state . '</span><span class="workversion-actions">' . $actions . '</span></section>';
     }
 
-    private static function previewLink(WorkVersion $version): string
+    /** Knopf „Ansicht“: öffnet Arbeitsversion, Live oder beide nebeneinander (neuer Tab) */
+    private static function viewLink(WorkVersion $version, string $class, string $view = ''): string
     {
-        return '<a class="btn btn-default" href="' . rex_escape(rex_getUrl($version->articleId, $version->clangId, ['rex_version' => WorkVersion::WORK])) . '" target="_blank" rel="noopener">' . rex_i18n::msg('workversion_preview') . '</a>';
+        $url = rex_url::backendController(['rex-api-call' => 'workversion_compare', 'article_id' => $version->articleId, 'clang' => $version->clangId] + ('' !== $view ? ['view' => $view] : []));
+
+        return '<a' . ('' !== $class ? ' class="' . $class . '"' : '') . ' href="' . $url . '" target="_blank" rel="noopener"><i class="rex-icon fa-columns" aria-hidden="true"></i> ' . rex_i18n::msg('workversion_view') . '<span class="sr-only"> ' . rex_i18n::msg('workversion_new_tab') . '</span></a>';
     }
+
+    /**
+     * Ansichtsseite: Arbeitsversion, Live oder nebeneinander; Desktop oder Handy; Scrollen gekoppelt.
+     * Beide Fassungen laden über den Host des Backends (Rahmen trotz „X-Frame-Options: SAMEORIGIN“).
+     */
+    public static function comparePage(WorkVersion $version, string $view = ''): string
+    {
+        $article = rex_article::get($version->articleId, $version->clangId);
+        $hasLive = $version->hasLive();
+        $view = in_array($view, ['work', 'live', 'split'], true) ? $view : ($hasLive && $version->isOpen() ? 'split' : 'work');
+        if (!$hasLive) {
+            $view = 'work';
+        }
+        $src = static fn (array $extra): string => rex_url::frontendController(['article_id' => $version->articleId, 'clang' => $version->clangId] + $extra, false);
+        $pane = static fn (string $key, string $label, array $last, string $url, string $note = ''): string => '<section class="wvc-pane" data-pane="' . $key . '"><header><strong>' . $label . '</strong> <span>'
+            . rex_escape(rex_i18n::rawMsg('workversion_last', WorkVersion::userName($last['user']), self::date($last['date']))) . $note . '</span>'
+            . ' <a href="' . rex_escape($url) . '" target="_blank" rel="noopener">' . rex_i18n::msg('workversion_compare_open') . '</a></header>'
+            . '<div class="wvc-frame"><iframe src="' . rex_escape($url) . '" title="' . rex_escape($label) . '"></iframe></div></section>';
+        $title = rex_i18n::msg('workversion_view_title', (string) $article?->getName());
+        $button = static fn (string $attr, string $value, string $label, bool $on): string => '<button type="button" ' . $attr . '="' . $value . '" aria-pressed="' . ($on ? 'true' : 'false') . '">' . $label . '</button>';
+
+        $views = $hasLive
+            ? '<div class="wvc-tools" role="group" aria-label="' . rex_i18n::msg('workversion_compare_view') . '">'
+                . $button('data-view', 'work', rex_i18n::msg('workversion_compare_work'), 'work' === $view)
+                . $button('data-view', 'live', rex_i18n::msg('workversion_compare_live'), 'live' === $view)
+                . $button('data-view', 'split', rex_i18n::msg('workversion_compare_split'), 'split' === $view) . '</div>'
+            : '';
+        $panes = $pane('work', rex_i18n::msg('workversion_compare_work'), $version->lastWork(), $src(['rex_version' => WorkVersion::WORK]))
+            . ($hasLive ? $pane('live', rex_i18n::msg('workversion_compare_live'), $version->lastLive(), $src([]), $article?->isOnline() ? '' : ' · ' . rex_i18n::msg('workversion_compare_offline')) : '');
+
+        return '<!doctype html><html lang="' . rex_escape(rex_i18n::getLanguage()) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $title . '</title>'
+            . '<style>' . self::COMPARE_CSS . '</style></head><body>'
+            . '<div class="wvc-bar"><h1>' . $title . '</h1>' . $views
+            . '<div class="wvc-tools" role="group" aria-label="' . rex_i18n::msg('workversion_compare_device') . '">'
+            . $button('data-width', '1280', rex_i18n::msg('workversion_compare_desktop'), true)
+            . $button('data-width', '390', rex_i18n::msg('workversion_compare_mobile'), false) . '</div>'
+            . ($hasLive ? '<label class="wvc-sync"><input type="checkbox" data-sync checked> ' . rex_i18n::msg('workversion_compare_sync') . '</label>' : '')
+            . '</div><main class="wvc" data-view="' . $view . '">' . $panes . '</main>'
+            . '<script>' . self::COMPARE_JS . '</script></body></html>';
+    }
+
+    private const COMPARE_CSS = <<<'CSS'
+        *{box-sizing:border-box}html,body{height:100%;margin:0}
+        body{display:flex;flex-direction:column;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#283542;background:#dfe3e8}
+        .wvc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 16px;background:#fff;border-bottom:1px solid #c5ccd5}
+        .wvc-bar h1{flex:1 1 auto;margin:0;font-size:17px}
+        .wvc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+        .wvc-tools button{padding:5px 12px;border:1px solid #8795a6;border-radius:4px;background:#fff;color:#283542;font:inherit;cursor:pointer}
+        .wvc-tools button[aria-pressed=true]{border-color:#1f5f9e;background:#1f5f9e;color:#fff}
+        .wvc-tools button:focus-visible,.wvc-tools input:focus-visible,.wvc-pane a:focus-visible{outline:3px solid #1f5f9e;outline-offset:2px}
+        .wvc{display:flex;flex:1;min-height:0;gap:2px}
+        .wvc[data-view=work] [data-pane=live],.wvc[data-view=live] [data-pane=work]{display:none}
+        .wvc [data-pane=live]{order:-1}
+        .wvc-sync{white-space:nowrap}
+        .wvc:not([data-view=split])~* .wvc-sync,body:has(.wvc:not([data-view=split])) .wvc-sync{opacity:.5}
+        .wvc-pane{display:flex;flex-direction:column;flex:1 1 50%;min-width:0;background:#fff}
+        .wvc-pane header{padding:6px 12px;border-bottom:3px solid #8795a6;font-size:13px}
+        .wvc-pane[data-pane=work] header{border-bottom-color:#8a4b00;background:#fff3e0}
+        .wvc-pane header span{color:#4f5b68}
+        .wvc-pane header a{float:right;color:#1f5f9e}
+        .wvc-frame{position:relative;flex:1;min-height:0;overflow:hidden;background:#f3f5f8}
+        .wvc-frame iframe{position:absolute;top:0;left:50%;border:0;background:#fff;transform-origin:top left}
+        @media (max-width:760px){.wvc{flex-direction:column}}
+        CSS;
+
+    private const COMPARE_JS = <<<'JS'
+        (function () {
+            var frames = [].slice.call(document.querySelectorAll('.wvc-frame iframe'));
+            var width = 1280, lock = false;
+            function layout() {
+                frames.forEach(function (f) {
+                    var box = f.parentNode.getBoundingClientRect();
+                    if (!box.width) return;
+                    var scale = Math.min(1, box.width / width);
+                    f.style.width = width + 'px';
+                    f.style.height = (box.height / scale) + 'px';
+                    f.style.transform = 'translateX(-50%) scale(' + scale + ')';
+                    f.style.transformOrigin = 'top center';
+                });
+            }
+            function sync(from) {
+                var box = document.querySelector('[data-sync]');
+                if (lock || !box || !box.checked) return;
+                var w = from.contentWindow, d = w.document.documentElement;
+                var ratio = w.scrollY / Math.max(1, d.scrollHeight - w.innerHeight);
+                lock = true;
+                frames.forEach(function (f) {
+                    if (f === from) return;
+                    try { var t = f.contentWindow, td = t.document.documentElement; t.scrollTo(0, ratio * (td.scrollHeight - t.innerHeight)); } catch (e) {}
+                });
+                window.requestAnimationFrame(function () { lock = false; });
+            }
+            frames.forEach(function (f) {
+                f.addEventListener('load', function () {
+                    try { f.contentWindow.addEventListener('scroll', function () { sync(f); }, {passive: true}); } catch (e) {}
+                });
+            });
+            var main = document.querySelector('.wvc');
+            document.querySelectorAll('[data-view]').forEach(function (b) {
+                if (b === main) return;
+                b.addEventListener('click', function () {
+                    main.setAttribute('data-view', b.getAttribute('data-view'));
+                    document.querySelectorAll('button[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+                    try { var u = new URL(window.location.href); u.searchParams.set('view', b.getAttribute('data-view')); history.replaceState(null, '', u); } catch (e) {}
+                    layout();
+                });
+            });
+            document.querySelectorAll('[data-width]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    width = parseInt(b.getAttribute('data-width'), 10);
+                    document.querySelectorAll('[data-width]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+                    layout();
+                });
+            });
+            window.addEventListener('resize', layout);
+            layout();
+        })();
+        JS;
 
     private static function dialog(WorkVersion $version, int $ctype): string
     {
@@ -201,24 +322,19 @@ final class Ui
         $work = $version->lastWork();
         $live = $version->lastLive();
         $line = static fn (string $key, array $last): string => '<span>' . rex_i18n::msg($key, WorkVersion::userName($last['user']), self::date($last['date'])) . '</span>';
-        // Vorschau je Wahl (neuer Tab, der Dialog bleibt offen): erst ansehen, dann entscheiden
-        $view = static fn (string $url, string $key): string => '<p class="workversion-choice-view"><a href="' . rex_escape($url) . '" target="_blank" rel="noopener">' . rex_i18n::msg($key) . ' <i class="rex-icon fa-external-link" aria-hidden="true"></i><span class="sr-only"> ' . rex_i18n::msg('workversion_new_tab') . '</span></a></p>';
         // Live wurde nach der Arbeitsversion geändert (z. B. alte Arbeitsversion aus dem Core-Plugin „version“):
         // dann ist „frisch aus Live“ die sichere Wahl, Weiterbearbeiten würde die neueren Live-Änderungen beim Veröffentlichen überschreiben
         $liveNewer = $version->hasLive() && (int) strtotime((string) $live['date']) > (int) strtotime((string) $work['date']);
         $choices = self::form($version, $ctype, 'continue', '<strong>' . rex_i18n::msg('workversion_continue') . '</strong>' . $line('workversion_last', $work)
                 . ($liveNewer ? '<span class="workversion-warn">' . rex_i18n::msg('workversion_live_newer', self::date((string) $live['date'])) . '</span>' : ''),
-            'workversion-choice' . ($liveNewer ? '' : ' is-primary'))
-            . $view(rex_getUrl($version->articleId, $version->clangId, ['rex_version' => WorkVersion::WORK]), 'workversion_preview_work');
+            'workversion-choice' . ($liveNewer ? '' : ' is-primary'));
         if ($version->hasLive()) {
             $choices .= self::form($version, $ctype, 'fresh', '<strong>' . rex_i18n::msg('workversion_fresh') . '</strong>' . $line('workversion_last_live', $live) . '<span class="workversion-warn">' . rex_i18n::msg('workversion_fresh_notice', WorkVersion::userName($work['user'])) . '</span>', 'workversion-choice' . ($liveNewer ? ' is-primary' : ''));
-            if ($article?->isOnline()) {
-                $choices .= $view(rex_getUrl($version->articleId, $version->clangId), 'workversion_preview_live');
-            }
         }
         $back = rex_url::backendPage('structure', ['category_id' => $article?->getCategoryId() ?? 0, 'article_id' => $version->articleId, 'clang' => $version->clangId]);
 
-        return '<dialog class="workversion-dialog" data-workversion-dialog data-back="' . $back . '" aria-labelledby="workversion-title" open><h2 id="workversion-title">' . rex_i18n::msg('workversion_ask', (string) $article?->getName()) . '</h2>' . $choices . '<a class="btn btn-default" href="' . $back . '">' . rex_i18n::msg('workversion_cancel') . '</a></dialog>';
+        return '<dialog class="workversion-dialog" data-workversion-dialog data-back="' . $back . '" aria-labelledby="workversion-title" open><h2 id="workversion-title">' . rex_i18n::msg('workversion_ask', (string) $article?->getName()) . '</h2>' . $choices
+            . '<p class="workversion-dialog-foot"><a class="btn btn-default" href="' . $back . '">' . rex_i18n::msg('workversion_cancel') . '</a>' . self::viewLink($version, 'btn btn-default', $version->hasLive() ? 'split' : 'work') . '</p></dialog>';
     }
 
     private static function form(WorkVersion $version, int $ctype, string $func, string $label, string $class, string $confirm = ''): string
