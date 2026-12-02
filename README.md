@@ -15,6 +15,8 @@ Baut auf dem Core-Plugin `structure/version` auf und ersetzt dessen Leiste.
 
 ### Womit beginnen?
 
+Unter beiden Möglichkeiten führt ein Link zur Vorschau: **Arbeitsversion ansehen** und **Live-Seite ansehen** (nur bei Artikeln, die online sind) öffnen die Seite in einem neuen Tab. Der Dialog bleibt offen, so lässt sich erst vergleichen und dann entscheiden.
+
 ![Rückfrage beim Bearbeiten: Arbeitsversion weiterbearbeiten oder frisch aus Live beginnen](docs/dialog.png)
 
 ### Offene Arbeitsversionen in der Struktur

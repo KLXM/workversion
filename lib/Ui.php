@@ -201,9 +201,15 @@ final class Ui
         $work = $version->lastWork();
         $live = $version->lastLive();
         $line = static fn (string $key, array $last): string => '<span>' . rex_i18n::msg($key, WorkVersion::userName($last['user']), self::date($last['date'])) . '</span>';
-        $choices = self::form($version, $ctype, 'continue', '<strong>' . rex_i18n::msg('workversion_continue') . '</strong>' . $line('workversion_last', $work), 'workversion-choice is-primary');
+        // Vorschau je Wahl (neuer Tab, der Dialog bleibt offen): erst ansehen, dann entscheiden
+        $view = static fn (string $url, string $key): string => '<p class="workversion-choice-view"><a href="' . rex_escape($url) . '" target="_blank" rel="noopener">' . rex_i18n::msg($key) . ' <i class="rex-icon fa-external-link" aria-hidden="true"></i><span class="sr-only"> ' . rex_i18n::msg('workversion_new_tab') . '</span></a></p>';
+        $choices = self::form($version, $ctype, 'continue', '<strong>' . rex_i18n::msg('workversion_continue') . '</strong>' . $line('workversion_last', $work), 'workversion-choice is-primary')
+            . $view(rex_getUrl($version->articleId, $version->clangId, ['rex_version' => WorkVersion::WORK]), 'workversion_preview_work');
         if ($version->hasLive()) {
             $choices .= self::form($version, $ctype, 'fresh', '<strong>' . rex_i18n::msg('workversion_fresh') . '</strong>' . $line('workversion_last_live', $live) . '<span class="workversion-warn">' . rex_i18n::msg('workversion_fresh_notice', WorkVersion::userName($work['user'])) . '</span>', 'workversion-choice');
+            if ($article?->isOnline()) {
+                $choices .= $view(rex_getUrl($version->articleId, $version->clangId), 'workversion_preview_live');
+            }
         }
         $back = rex_url::backendPage('structure', ['category_id' => $article?->getCategoryId() ?? 0, 'article_id' => $version->articleId, 'clang' => $version->clangId]);
 
@@ -242,6 +248,14 @@ final class Ui
         $time = strtotime($date);
         if (false === $time) {
             return '–';
+        }
+        // kürzlich: Alter statt Uhrzeit („vor 5 Min.“)
+        $age = time() - $time;
+        if ($age >= 0 && $age < 60) {
+            return rex_i18n::rawMsg('workversion_just_now');
+        }
+        if ($age >= 0 && $age < 3600) {
+            return rex_i18n::rawMsg('workversion_minutes_ago', (string) intdiv($age, 60));
         }
         if (date('Y-m-d', $time) === date('Y-m-d')) {
             return rex_i18n::rawMsg('workversion_today', date('H:i', $time));

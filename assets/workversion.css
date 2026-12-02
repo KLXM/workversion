@@ -22,6 +22,9 @@
 .workversion-choice strong { font-size: 17px; }
 .workversion-choice:hover, .workversion-choice:focus-visible { outline: 3px solid #1f5f9e; outline-offset: 1px; }
 .workversion-warn { color: #6b3a00; }
+.workversion-dialog form:has(+ .workversion-choice-view) { margin-bottom: 4px; }
+.workversion-choice-view { margin: 0 0 14px; text-align: right; }
+.workversion-choice-view a { font-weight: 600; }
 body.rex-theme-dark .workversion-bar, body.rex-theme-dark .workversion-dialog, body.rex-theme-dark .workversion-choice { background: #283542; color: #eef1f5; }
 body.rex-theme-dark .workversion-bar.is-open, body.rex-theme-dark .workversion-open { border-color: #e0a458; background: #3b2f1e; color: #f7ecdc; }
 body.rex-theme-dark .workversion-warn { color: #f0c88d; }

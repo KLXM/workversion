@@ -215,6 +215,24 @@ final class WorkVersion
     }
 
     /**
+     * Id, unter der ein Block live steht – für Anker und Links, die auch nach dem Veröffentlichen gelten sollen.
+     * Live-Blöcke behalten ihre Id, Blöcke der Arbeitsversion bekommen die ihres Live-Blocks;
+     * null: neuer Block, der erst beim Veröffentlichen eine Live-Id bekommt.
+     */
+    public static function liveSliceId(int $sliceId): ?int
+    {
+        $row = rex_sql::factory()->getArray(
+            'SELECT s.revision, m.live_id FROM ' . rex::getTable('article_slice') . ' s LEFT JOIN ' . rex::getTable('workversion_slice') . ' m ON m.work_id = s.id WHERE s.id = ?',
+            [$sliceId],
+        )[0] ?? null;
+        if (null === $row || self::WORK !== (int) $row['revision']) {
+            return $sliceId;
+        }
+
+        return null === $row['live_id'] ? null : (int) $row['live_id'];
+    }
+
+    /**
      * Alle offenen Arbeitsversionen, die der Benutzer sehen darf.
      *
      * @return list<array{article_id: int, clang_id: int, category_id: int, path: list<int>, user: string, date: string}>

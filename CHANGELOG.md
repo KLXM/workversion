@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Rückfrage mit Vorschau: **Arbeitsversion ansehen** und **Live-Seite ansehen** (neuer Tab, der Dialog bleibt offen)
+- Zeitangaben in der ersten Stunde als Alter („gerade eben“, „vor 5 Min.“) – auf einen Blick, ob gerade erst jemand daran gearbeitet hat
+- `WorkVersion::liveSliceId()`: Live-Id eines Blocks (für Anker, die nach dem Veröffentlichen gelten), null bei neuen Blöcken
+
 ## 1.0.0
 
 - Artikel werden grundsätzlich in der Arbeitsversion bearbeitet, Live wird bei Bedarf automatisch geholt
