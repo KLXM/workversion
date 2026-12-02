@@ -15,6 +15,7 @@ workversion_ask = „{0}“ bearbeiten: womit beginnen?
 workversion_continue = Arbeitsversion weiterbearbeiten
 workversion_fresh = Frisch aus Live beginnen
 workversion_fresh_notice = Die Arbeitsversion von {0} wird ersetzt.
+workversion_live_newer = Achtung: Live wurde danach geändert ({0}). Beim Veröffentlichen gehen diese Änderungen verloren.
 workversion_cancel = Abbrechen
 workversion_fresh_done = Die Arbeitsversion wurde frisch aus Live geholt.
 workversion_discard_done = Die Änderungen wurden verworfen.

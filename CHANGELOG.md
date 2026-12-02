@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Schutz vor veralteten Arbeitsversionen: Wurde Live nach der Arbeitsversion geändert (z. B. alte Arbeitsversion aus dem
+  Core-Plugin „version“), ist **Frisch aus Live beginnen** die empfohlene Wahl und beim Weiterbearbeiten steht ein Hinweis,
+  dass die neueren Live-Änderungen beim Veröffentlichen verloren gehen
+- Im Dialog liegt der Fokus auf der empfohlenen Wahl
+
 ## 1.1.1
 
 - Kennzeichnung in der Struktur dezenter: Punkt und kleine Schrift statt gefülltem Kasten

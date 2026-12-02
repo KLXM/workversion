@@ -15,6 +15,7 @@ workversion_ask = Edit “{0}”: where to start?
 workversion_continue = Continue the working version
 workversion_fresh = Start fresh from live
 workversion_fresh_notice = The working version by {0} will be replaced.
+workversion_live_newer = Caution: the live version was changed later ({0}). Publishing would discard those changes.
 workversion_cancel = Cancel
 workversion_fresh_done = The working version was taken fresh from live.
 workversion_discard_done = The changes were discarded.

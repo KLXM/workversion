@@ -203,10 +203,15 @@ final class Ui
         $line = static fn (string $key, array $last): string => '<span>' . rex_i18n::msg($key, WorkVersion::userName($last['user']), self::date($last['date'])) . '</span>';
         // Vorschau je Wahl (neuer Tab, der Dialog bleibt offen): erst ansehen, dann entscheiden
         $view = static fn (string $url, string $key): string => '<p class="workversion-choice-view"><a href="' . rex_escape($url) . '" target="_blank" rel="noopener">' . rex_i18n::msg($key) . ' <i class="rex-icon fa-external-link" aria-hidden="true"></i><span class="sr-only"> ' . rex_i18n::msg('workversion_new_tab') . '</span></a></p>';
-        $choices = self::form($version, $ctype, 'continue', '<strong>' . rex_i18n::msg('workversion_continue') . '</strong>' . $line('workversion_last', $work), 'workversion-choice is-primary')
+        // Live wurde nach der Arbeitsversion geändert (z. B. alte Arbeitsversion aus dem Core-Plugin „version“):
+        // dann ist „frisch aus Live“ die sichere Wahl, Weiterbearbeiten würde die neueren Live-Änderungen beim Veröffentlichen überschreiben
+        $liveNewer = $version->hasLive() && (int) strtotime((string) $live['date']) > (int) strtotime((string) $work['date']);
+        $choices = self::form($version, $ctype, 'continue', '<strong>' . rex_i18n::msg('workversion_continue') . '</strong>' . $line('workversion_last', $work)
+                . ($liveNewer ? '<span class="workversion-warn">' . rex_i18n::msg('workversion_live_newer', self::date((string) $live['date'])) . '</span>' : ''),
+            'workversion-choice' . ($liveNewer ? '' : ' is-primary'))
             . $view(rex_getUrl($version->articleId, $version->clangId, ['rex_version' => WorkVersion::WORK]), 'workversion_preview_work');
         if ($version->hasLive()) {
-            $choices .= self::form($version, $ctype, 'fresh', '<strong>' . rex_i18n::msg('workversion_fresh') . '</strong>' . $line('workversion_last_live', $live) . '<span class="workversion-warn">' . rex_i18n::msg('workversion_fresh_notice', WorkVersion::userName($work['user'])) . '</span>', 'workversion-choice');
+            $choices .= self::form($version, $ctype, 'fresh', '<strong>' . rex_i18n::msg('workversion_fresh') . '</strong>' . $line('workversion_last_live', $live) . '<span class="workversion-warn">' . rex_i18n::msg('workversion_fresh_notice', WorkVersion::userName($work['user'])) . '</span>', 'workversion-choice' . ($liveNewer ? ' is-primary' : ''));
             if ($article?->isOnline()) {
                 $choices .= $view(rex_getUrl($version->articleId, $version->clangId), 'workversion_preview_live');
             }
@@ -221,7 +226,8 @@ final class Ui
         return '<form action="' . rex_url::backendPage('content/edit', ['article_id' => $version->articleId, 'clang' => $version->clangId, 'ctype' => $ctype, 'rex-api-call' => 'workversion']) . '" method="post" data-pjax="false">'
             . '<input type="hidden" name="workversion_func" value="' . $func . '">'
             . rex_csrf_token::factory(\rex_api_workversion::class)->getHiddenField()
-            . '<button type="submit" class="' . $class . '"' . ('' !== $confirm ? ' data-confirm="' . $confirm . '"' : '') . '>' . $label . '</button></form>';
+            // im Dialog: Fokus auf die empfohlene Wahl (sonst fokussiert der Browser die erste und sie wirkt hervorgehoben)
+            . '<button type="submit" class="' . $class . '"' . (str_contains($class, 'workversion-choice is-primary') ? ' autofocus' : '') . ('' !== $confirm ? ' data-confirm="' . $confirm . '"' : '') . '>' . $label . '</button></form>';
     }
 
     /** Name und Datum je Block, vom JavaScript in die Kopfzeilen gesetzt */
