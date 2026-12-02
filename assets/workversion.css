@@ -4,8 +4,12 @@
 .workversion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .workversion-actions form { margin: 0; }
 .workversion-badge { display: inline-block; padding: 1px 8px; border-radius: 3px; background: #5a6572; color: #fff; font-size: 12px; font-weight: 600; line-height: 20px; }
-.workversion-bar.is-open .workversion-badge, .workversion-mark .workversion-badge { background: #8a4b00; }
-.workversion-mark { display: block; margin-top: 3px; }
+.workversion-bar.is-open .workversion-badge { background: #8a4b00; }
+/* Struktur: dezent – Punkt und kleine Schrift statt Kasten (der Kasten bleibt der Leiste im Artikel vorbehalten) */
+.workversion-mark { display: block; margin-top: 1px; font-size: 12px; line-height: 18px; }
+.workversion-mark .workversion-badge { display: inline-flex; align-items: center; gap: 6px; padding: 0; border-radius: 0; background: none; color: #8a4b00; font-size: 12px; font-weight: 600; line-height: 18px; }
+.workversion-mark .workversion-badge::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.workversion-mark .workversion-who { margin-left: 6px; color: #5a6572; opacity: 1; }
 .workversion-who { margin-left: 8px; font-size: 12px; font-weight: 400; opacity: .9; }
 .workversion-path::before { content: "– "; }
 .workversion-open { margin-bottom: 16px; padding: 10px 14px; border: 1px solid #8a4b00; border-radius: 4px; background: #fff3e0; color: #283542; }
@@ -28,10 +32,14 @@
 body.rex-theme-dark .workversion-bar, body.rex-theme-dark .workversion-dialog, body.rex-theme-dark .workversion-choice { background: #283542; color: #eef1f5; }
 body.rex-theme-dark .workversion-bar.is-open, body.rex-theme-dark .workversion-open { border-color: #e0a458; background: #3b2f1e; color: #f7ecdc; }
 body.rex-theme-dark .workversion-warn { color: #f0c88d; }
+body.rex-theme-dark .workversion-mark .workversion-badge { color: #e0a458; }
+body.rex-theme-dark .workversion-mark .workversion-who { color: #b6c0cc; }
 @media (prefers-color-scheme: dark) {
     body.rex-has-theme:not(.rex-theme-light) .workversion-bar, body.rex-has-theme:not(.rex-theme-light) .workversion-dialog, body.rex-has-theme:not(.rex-theme-light) .workversion-choice { background: #283542; color: #eef1f5; }
     body.rex-has-theme:not(.rex-theme-light) .workversion-bar.is-open, body.rex-has-theme:not(.rex-theme-light) .workversion-open { border-color: #e0a458; background: #3b2f1e; color: #f7ecdc; }
     body.rex-has-theme:not(.rex-theme-light) .workversion-warn { color: #f0c88d; }
+    body.rex-has-theme:not(.rex-theme-light) .workversion-mark .workversion-badge { color: #e0a458; }
+    body.rex-has-theme:not(.rex-theme-light) .workversion-mark .workversion-who { color: #b6c0cc; }
 }
 .panel-title .workversion-who, .rex-panel-title .workversion-who { display: block; margin: 2px 0 0; }
 /* Erinnerung am Ende: steht im Textfluss (verdeckt am Seitenende nichts) und klebt beim Scrollen am unteren Rand */

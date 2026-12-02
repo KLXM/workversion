@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Kennzeichnung in der Struktur dezenter: Punkt und kleine Schrift statt gefülltem Kasten
+
 ## 1.1.0
 
 - Rückfrage mit Vorschau: **Arbeitsversion ansehen** und **Live-Seite ansehen** (neuer Tab, der Dialog bleibt offen)
