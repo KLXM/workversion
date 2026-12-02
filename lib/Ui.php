@@ -105,7 +105,7 @@ final class Ui
         }
 
         return $ep->getSubject() . '<section class="workversion-bar workversion-foot is-open" data-unsaved="' . rex_i18n::msg('workversion_unsaved') . '" aria-label="' . rex_i18n::msg('workversion_foot_label') . '"><strong class="workversion-badge">' . rex_i18n::msg('workversion_badge') . '</strong><span class="workversion-state">' . rex_i18n::msg('workversion_foot') . '</span><span class="workversion-actions">'
-            . self::viewLink($version, 'btn btn-default') . self::form($version, (int) $ep->getParam('ctype'), 'publish', rex_i18n::msg('workversion_publish'), 'btn btn-save') . '</span></section>';
+            . self::viewLink($version, 'btn btn-default', '', (int) $ep->getParam('ctype'), 'edit') . self::form($version, (int) $ep->getParam('ctype'), 'publish', rex_i18n::msg('workversion_publish'), 'btn btn-save') . '</span></section>';
     }
 
     /** PAGE_STRUCTURE_HEADER: offene Arbeitsversionen kennzeichnen */
@@ -179,7 +179,7 @@ final class Ui
         $state = $open
             ? rex_i18n::msg('workversion_last', WorkVersion::userName($last['user']), self::date($last['date']))
             : rex_i18n::msg($version->hasLive() ? 'workversion_clean' : 'workversion_new');
-        $actions = self::viewLink($version, 'btn btn-default');
+        $actions = self::viewLink($version, 'btn btn-default', '', $ctype, 'edit');
         if ($open) {
             if ($version->hasLive()) {
                 $actions .= self::form($version, $ctype, 'discard', rex_i18n::msg('workversion_discard'), 'btn btn-default', rex_i18n::msg('workversion_discard_confirm'));
@@ -190,13 +190,77 @@ final class Ui
         return '<section class="workversion-bar' . ($open ? ' is-open' : '') . '" data-unsaved="' . rex_i18n::msg('workversion_unsaved') . '" aria-label="' . rex_i18n::msg('workversion_badge') . '"><strong class="workversion-badge">' . rex_i18n::msg('workversion_badge') . '</strong><span class="workversion-state">' . $state . '</span><span class="workversion-actions">' . $actions . '</span></section>';
     }
 
-    /** Knopf „Ansicht“: öffnet Arbeitsversion, Live oder beide nebeneinander (neuer Tab) */
-    private static function viewLink(WorkVersion $version, string $class, string $view = ''): string
+    /**
+     * Knopf „Ansicht“: öffnet im Backend ein Fenster im Stil von Linkmap/MediaPlace mit Arbeitsversion, Live oder beiden
+     * nebeneinander. Ohne JavaScript (oder mit Strg/Mittelklick) die eigenständige Ansichtsseite im neuen Tab.
+     */
+    private static function viewLink(WorkVersion $version, string $class, string $view = '', int $ctype = 1, string $context = ''): string
     {
         $url = rex_url::backendController(['rex-api-call' => 'workversion_compare', 'article_id' => $version->articleId, 'clang' => $version->clangId] + ('' !== $view ? ['view' => $view] : []));
+        $article = rex_article::get($version->articleId, $version->clangId);
+        $src = static fn (array $extra): string => rex_url::frontendController(['article_id' => $version->articleId, 'clang' => $version->clangId] + $extra, false);
+        $meta = static fn (array $last): string => rex_i18n::rawMsg('workversion_last', WorkVersion::userName($last['user']), self::date($last['date']));
+        $hasLive = $version->hasLive();
+        $data = [
+            'title' => (string) $article?->getName(),
+            'view' => $hasLive ? (in_array($view, ['work', 'live', 'split'], true) ? $view : ($version->isOpen() ? 'split' : 'work')) : 'work',
+            'work' => ['src' => $src(['rex_version' => WorkVersion::WORK]), 'meta' => $meta($version->lastWork())],
+            'live' => $hasLive ? ['src' => $src([]), 'meta' => $meta($version->lastLive()), 'offline' => !$article?->isOnline()] : null,
+            'labels' => [
+                'title' => rex_i18n::rawMsg('workversion_view'),
+                'work' => rex_i18n::rawMsg('workversion_compare_work'),
+                'live' => rex_i18n::rawMsg('workversion_compare_live'),
+                'split' => rex_i18n::rawMsg('workversion_compare_split'),
+                'view' => rex_i18n::rawMsg('workversion_compare_view'),
+                'device' => rex_i18n::rawMsg('workversion_compare_device'),
+                'desktop' => rex_i18n::rawMsg('workversion_compare_desktop'),
+                'mobile' => rex_i18n::rawMsg('workversion_compare_mobile'),
+                'sync' => rex_i18n::rawMsg('workversion_compare_sync'),
+                'open' => rex_i18n::rawMsg('workversion_compare_open'),
+                'offline' => rex_i18n::rawMsg('workversion_compare_offline'),
+                'fullscreen' => rex_i18n::rawMsg('workversion_fullscreen'),
+                'close' => rex_i18n::rawMsg('workversion_close'),
+                'decide' => rex_i18n::rawMsg('ask' === $context ? 'workversion_decide_ask' : 'workversion_decide_edit'),
+            ],
+            'actions' => self::viewActions($version, $context),
+            'post' => [
+                'url' => rex_url::backendPage('content/edit', ['article_id' => $version->articleId, 'clang' => $version->clangId, 'ctype' => $ctype, 'rex-api-call' => 'workversion'], false),
+                'token' => rex_csrf_token::factory(\rex_api_workversion::class)->getUrlParams(),
+            ],
+        ];
 
-        // öffnet per JavaScript als Vollbild-Overlay (X/Esc schließt); ohne JavaScript oder mit Strg/Mittelklick im neuen Tab
-        return '<a' . ('' !== $class ? ' class="' . $class . '"' : '') . ' href="' . $url . '" target="_blank" rel="noopener" data-workversion-view data-close-label="' . rex_i18n::msg('workversion_close') . '"><i class="rex-icon fa-columns" aria-hidden="true"></i> ' . rex_i18n::msg('workversion_view') . '</a>';
+        return '<a' . ('' !== $class ? ' class="' . $class . '"' : '') . ' href="' . $url . '" target="_blank" rel="noopener" data-workversion-view="' . rex_escape(json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"><i class="rex-icon fa-columns" aria-hidden="true"></i> ' . rex_i18n::msg('workversion_view') . '</a>';
+    }
+
+    /**
+     * Entscheidungen im Ansichtsfenster: beim Öffnen (Dialog) weiterbearbeiten/frisch aus Live, beim Bearbeiten verwerfen/veröffentlichen.
+     *
+     * @return list<array{func: string, label: string, note: string, primary: bool, confirm: string}>
+     */
+    private static function viewActions(WorkVersion $version, string $context): array
+    {
+        if (!$version->isOpen()) {
+            return [];
+        }
+        $work = $version->lastWork();
+        $live = $version->lastLive();
+        $hasLive = $version->hasLive();
+        if ('ask' === $context) {
+            $liveNewer = $hasLive && (int) strtotime((string) $live['date']) > (int) strtotime((string) $work['date']);
+            $actions = [['func' => 'continue', 'label' => rex_i18n::rawMsg('workversion_continue'), 'note' => $liveNewer ? rex_i18n::rawMsg('workversion_live_newer', self::date((string) $live['date'])) : '', 'primary' => !$liveNewer, 'confirm' => '']];
+            if ($hasLive) {
+                $actions[] = ['func' => 'fresh', 'label' => rex_i18n::rawMsg('workversion_fresh'), 'note' => rex_i18n::rawMsg('workversion_fresh_notice', WorkVersion::userName($work['user'])), 'primary' => $liveNewer, 'confirm' => ''];
+            }
+
+            return $actions;
+        }
+        $actions = [];
+        if ($hasLive) {
+            $actions[] = ['func' => 'discard', 'label' => rex_i18n::rawMsg('workversion_discard'), 'note' => rex_i18n::rawMsg('workversion_discard_note'), 'primary' => false, 'confirm' => rex_i18n::rawMsg('workversion_discard_confirm')];
+        }
+        $actions[] = ['func' => 'publish', 'label' => rex_i18n::rawMsg('workversion_publish'), 'note' => rex_i18n::rawMsg('workversion_publish_note'), 'primary' => true, 'confirm' => ''];
+
+        return $actions;
     }
 
     /**
@@ -241,29 +305,34 @@ final class Ui
     }
 
     private const COMPARE_CSS = <<<'CSS'
+        :root{--bg:#e9edf2;--modal:#fff;--head:#324050;--bar:#f3f6fb;--border:#dfe3e9;--text:#324050;--muted:#5b6670;--link:#2f6ea8;--live:#2f7a52;--work:#8a4b00;--work-bg:#fff3e0}
+        @media (prefers-color-scheme:dark){:root{--bg:#151a23;--modal:#1a202c;--head:#2d3748;--bar:#212836;--border:#3a4557;--text:#d5dbe3;--muted:#a3adba;--link:#7fb3e6;--live:#7ccf9f;--work:#e0a458;--work-bg:#3b2f1e}}
         *{box-sizing:border-box}html,body{height:100%;margin:0}
-        body{display:flex;flex-direction:column;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#283542;background:#dfe3e8}
-        .wvc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 16px;background:#fff;border-bottom:1px solid #c5ccd5}
-        .wvc-bar h1{flex:1 1 auto;margin:0;font-size:17px}
-        .wvc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-        .wvc-tools button{padding:5px 12px;border:1px solid #8795a6;border-radius:4px;background:#fff;color:#283542;font:inherit;cursor:pointer}
-        .wvc-tools button[aria-pressed=true]{border-color:#1f5f9e;background:#1f5f9e;color:#fff}
-        .wvc-tools button:focus-visible,.wvc-tools input:focus-visible,.wvc-pane a:focus-visible{outline:3px solid #1f5f9e;outline-offset:2px}
-        .wvc{display:flex;flex:1;min-height:0;gap:2px}
+        body{display:flex;flex-direction:column;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--modal)}
+        .wvc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:48px;padding:8px 10px 8px 14px;background:var(--head);color:#fff}
+        .wvc-bar h1{flex:1 1 auto;margin:0;font-size:15px;font-weight:600}
+        .wvc-tools{display:inline-flex;border:1px solid rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+        .wvc-tools button{height:30px;padding:0 12px;border:0;border-left:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit;cursor:pointer}
+        .wvc-tools button:first-child{border-left:0}
+        .wvc-tools button:hover{background:rgba(255,255,255,.2)}
+        .wvc-tools button[aria-pressed=true]{background:#fff;color:#324050;font-weight:600}
+        .wvc-sync{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+        .wvc-close{width:32px;height:32px;padding:0;border:0;border-radius:3px;background:transparent;color:#fff;font:24px/1 system-ui,sans-serif;opacity:.85;cursor:pointer}
+        .wvc-close:hover{background:rgba(255,255,255,.12);opacity:1}
+        button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #8cc4f0;outline-offset:2px}
+        .wvc{display:flex;flex:1;min-height:0;gap:1px;background:var(--border)}
         .wvc[data-view=work] [data-pane=live],.wvc[data-view=live] [data-pane=work]{display:none}
         .wvc [data-pane=live]{order:-1}
-        .wvc-sync{white-space:nowrap}
-        .wvc-close{margin-left:auto;width:40px;height:40px;padding:0;border:1px solid #8795a6;border-radius:50%;background:#fff;color:#283542;font:28px/1 system-ui,sans-serif;cursor:pointer}
-        .wvc-close:hover{background:#283542;color:#fff}
-        .wvc-close:focus-visible{outline:3px solid #1f5f9e;outline-offset:2px}
-        .wvc:not([data-view=split])~* .wvc-sync,body:has(.wvc:not([data-view=split])) .wvc-sync{opacity:.5}
-        .wvc-pane{display:flex;flex-direction:column;flex:1 1 50%;min-width:0;background:#fff}
-        .wvc-pane header{padding:6px 12px;border-bottom:3px solid #8795a6;font-size:13px}
-        .wvc-pane[data-pane=work] header{border-bottom-color:#8a4b00;background:#fff3e0}
-        .wvc-pane header span{color:#4f5b68}
-        .wvc-pane header a{float:right;color:#1f5f9e}
-        .wvc-frame{position:relative;flex:1;min-height:0;overflow:hidden;background:#f3f5f8}
-        .wvc-frame iframe{position:absolute;top:0;left:50%;border:0;background:#fff;transform-origin:top left}
+        .wvc-pane{display:flex;flex-direction:column;flex:1 1 50%;min-width:0;background:var(--modal)}
+        .wvc-pane header{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--bar)}
+        .wvc-pane[data-pane=work] header{background:var(--work-bg)}
+        .wvc-pane header strong{display:inline-flex;align-items:center;gap:6px;color:var(--live)}
+        .wvc-pane[data-pane=work] header strong{color:var(--work)}
+        .wvc-pane header strong::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+        .wvc-pane header span{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .wvc-pane header a{color:var(--link);white-space:nowrap}
+        .wvc-frame{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
+        .wvc-frame iframe{position:absolute;top:0;left:50%;border:0;background:#fff;transform-origin:top center}
         @media (max-width:760px){.wvc{flex-direction:column}}
         CSS;
 
@@ -349,7 +418,7 @@ final class Ui
         $back = rex_url::backendPage('structure', ['category_id' => $article?->getCategoryId() ?? 0, 'article_id' => $version->articleId, 'clang' => $version->clangId]);
 
         return '<dialog class="workversion-dialog" data-workversion-dialog data-back="' . $back . '" aria-labelledby="workversion-title" open><h2 id="workversion-title">' . rex_i18n::msg('workversion_ask', (string) $article?->getName()) . '</h2>' . $choices
-            . '<p class="workversion-dialog-foot"><a class="btn btn-default" href="' . $back . '">' . rex_i18n::msg('workversion_cancel') . '</a>' . self::viewLink($version, 'btn btn-default', $version->hasLive() ? 'split' : 'work') . '</p></dialog>';
+            . '<p class="workversion-dialog-foot"><a class="btn btn-default" href="' . $back . '">' . rex_i18n::msg('workversion_cancel') . '</a>' . self::viewLink($version, 'btn btn-default', $version->hasLive() ? 'split' : 'work', $ctype, 'ask') . '</p></dialog>';
     }
 
     private static function form(WorkVersion $version, int $ctype, string $func, string $label, string $class, string $confirm = ''): string

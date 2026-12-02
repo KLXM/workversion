@@ -15,7 +15,7 @@ Baut auf dem Core-Plugin `structure/version` auf und ersetzt dessen Leiste.
 
 ### Womit beginnen?
 
-**Ansicht** öffnet als Vollbild über dem Backend (schließen mit X oder Esc) die Arbeitsversion, die Live-Seite oder beide **nebeneinander**, jeweils als **Desktop** oder **Handy**, beim Vergleich mit gekoppeltem Scrollen. Der Dialog bleibt offen, so lässt sich erst vergleichen und dann entscheiden. Die Arbeitsversion sehen nur Nutzer, die den Artikel bearbeiten dürfen, auch über die Vorschau-Adresse im Frontend. Denselben Knopf gibt es in der Leiste über dem Artikel.
+**Ansicht** öffnet ein Fenster im Stil von Linkmap und MediaPlace (schließen mit X oder Esc) mit der Arbeitsversion, die Live-Seite oder beide **nebeneinander**, jeweils als **Desktop** oder **Handy**, beim Vergleich mit gekoppeltem Scrollen. Der Dialog bleibt offen, so lässt sich erst vergleichen und dann entscheiden. Die Arbeitsversion sehen nur Nutzer, die den Artikel bearbeiten dürfen, auch über die Vorschau-Adresse im Frontend. Unten im Fenster lässt sich gleich entscheiden: weiterbearbeiten oder frisch aus Live, beim Bearbeiten verwerfen oder veröffentlichen. Denselben Knopf gibt es in der Leiste über dem Artikel.
 
 Wurde Live **nach** der Arbeitsversion geändert (etwa bei einer alten Arbeitsversion aus dem Core-Plugin), ist **Frisch aus Live beginnen** die empfohlene Wahl, und beim Weiterbearbeiten steht der Hinweis, dass die neueren Live-Änderungen beim Veröffentlichen verloren gingen.
 

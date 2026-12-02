@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+- **Ansicht im Stil von Linkmap und MediaPlace**: dunkle Kopfzeile mit Umschalter Arbeitsversion / Live / Nebeneinander,
+  Desktop/Handy, „Scrollen koppeln“, Vollbild und Schließen; je Seite eine Leiste mit Live- bzw. Arbeitsversion-Kennzeichen
+- **Entscheiden im Ansichtsfenster**: unten die passenden Knöpfe – beim Öffnen „weiterbearbeiten“ / „frisch aus Live“
+  (mit Hinweis, wenn Live neuer ist), beim Bearbeiten „Verwerfen“ / „Veröffentlichen“
+- Hell und dunkel (Backend-Dunkelmodus und Systemeinstellung), Kontraste mindestens 4,5 : 1
+- Das Fenster liegt auch über dem Dialog „womit beginnen?“ (modaler Dialog)
+- Dunkelmodus: Überschrift im Dialog „womit beginnen?“ war kaum lesbar
+
 ## 1.4.0
 
 - **Ansicht als Vollbild-Overlay** über dem Backend, schließen mit **X** oder Esc (auch wenn der Fokus in der Vorschau liegt).
