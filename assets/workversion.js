@@ -8,6 +8,32 @@
         try { return JSON.parse(el.textContent); } catch (e) { return null; }
     }
 
+    // „Ansicht“ als Vollbild-Overlay; Strg-/Mittelklick öffnet wie gewohnt einen Tab
+    function viewOverlay() {
+        if (document.documentElement.hasAttribute('data-workversion-view-ready')) return;
+        document.documentElement.setAttribute('data-workversion-view-ready', '');
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest ? e.target.closest('a[data-workversion-view]') : null;
+            if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || 0 !== e.button || 'function' !== typeof HTMLDialogElement) return;
+            e.preventDefault();
+            var d = document.createElement('dialog');
+            d.className = 'workversion-view';
+            d.setAttribute('aria-label', a.textContent.trim());
+            var f = document.createElement('iframe');
+            f.title = a.textContent.trim();
+            f.src = a.href;
+            d.appendChild(f);
+            document.body.appendChild(d);
+            d.addEventListener('close', function () { d.remove(); a.focus(); });
+            d.showModal();
+            f.focus();
+        });
+        window.addEventListener('message', function (e) {
+            if (e.origin !== window.location.origin || !e.data || 'close' !== e.data.workversion) return;
+            document.querySelectorAll('dialog.workversion-view').forEach(function (d) { d.close(); });
+        });
+    }
+
     function dialog() {
         document.querySelectorAll('[data-workversion-dialog]:not([data-ready])').forEach(function (el) {
             el.setAttribute('data-ready', '');
@@ -116,6 +142,7 @@
         cleanUrl();
         foot();
         dialog();
+        viewOverlay();
         structure();
         slices();
     });

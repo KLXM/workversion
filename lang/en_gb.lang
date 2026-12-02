@@ -47,6 +47,7 @@ workversion_unsaved = A block is still open for editing. Unsaved input in it wil
 workversion_new_tab = opens in a new tab
 workversion_view = View
 workversion_view_title = View: {0}
+workversion_close = Close
 workversion_compare_split = Side by side
 workversion_compare_device = Device
 workversion_compare_offline = offline, visitors cannot see this article

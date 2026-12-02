@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- **Ansicht als Vollbild-Overlay** über dem Backend, schließen mit **X** oder Esc (auch wenn der Fokus in der Vorschau liegt).
+  Strg-/Mittelklick öffnet wie bisher einen Tab, dort schließt das X den Tab.
+- **Rechte auch in der Vorschau**: Die Arbeitsversion im Frontend (`?rex_version=1`) sieht nur, wer den Artikel bearbeiten darf
+  (Kategorie und Sprache). REDAXO selbst prüft dort nur, ob man im Backend angemeldet ist.
+
 ## 1.3.0
 
 - **Ansicht**: ein Knopf im Dialog, in der Leiste und in der Erinnerung am Seitenende öffnet (neuer Tab) die Arbeitsversion,

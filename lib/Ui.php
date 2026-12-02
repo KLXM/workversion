@@ -195,7 +195,8 @@ final class Ui
     {
         $url = rex_url::backendController(['rex-api-call' => 'workversion_compare', 'article_id' => $version->articleId, 'clang' => $version->clangId] + ('' !== $view ? ['view' => $view] : []));
 
-        return '<a' . ('' !== $class ? ' class="' . $class . '"' : '') . ' href="' . $url . '" target="_blank" rel="noopener"><i class="rex-icon fa-columns" aria-hidden="true"></i> ' . rex_i18n::msg('workversion_view') . '<span class="sr-only"> ' . rex_i18n::msg('workversion_new_tab') . '</span></a>';
+        // öffnet per JavaScript als Vollbild-Overlay (X/Esc schließt); ohne JavaScript oder mit Strg/Mittelklick im neuen Tab
+        return '<a' . ('' !== $class ? ' class="' . $class . '"' : '') . ' href="' . $url . '" target="_blank" rel="noopener" data-workversion-view data-close-label="' . rex_i18n::msg('workversion_close') . '"><i class="rex-icon fa-columns" aria-hidden="true"></i> ' . rex_i18n::msg('workversion_view') . '</a>';
     }
 
     /**
@@ -234,6 +235,7 @@ final class Ui
             . $button('data-width', '1280', rex_i18n::msg('workversion_compare_desktop'), true)
             . $button('data-width', '390', rex_i18n::msg('workversion_compare_mobile'), false) . '</div>'
             . ($hasLive ? '<label class="wvc-sync"><input type="checkbox" data-sync checked> ' . rex_i18n::msg('workversion_compare_sync') . '</label>' : '')
+            . '<button type="button" class="wvc-close" data-close aria-label="' . rex_i18n::msg('workversion_close') . '" title="' . rex_i18n::msg('workversion_close') . '">&times;</button>'
             . '</div><main class="wvc" data-view="' . $view . '">' . $panes . '</main>'
             . '<script>' . self::COMPARE_JS . '</script></body></html>';
     }
@@ -251,6 +253,9 @@ final class Ui
         .wvc[data-view=work] [data-pane=live],.wvc[data-view=live] [data-pane=work]{display:none}
         .wvc [data-pane=live]{order:-1}
         .wvc-sync{white-space:nowrap}
+        .wvc-close{margin-left:auto;width:40px;height:40px;padding:0;border:1px solid #8795a6;border-radius:50%;background:#fff;color:#283542;font:28px/1 system-ui,sans-serif;cursor:pointer}
+        .wvc-close:hover{background:#283542;color:#fff}
+        .wvc-close:focus-visible{outline:3px solid #1f5f9e;outline-offset:2px}
         .wvc:not([data-view=split])~* .wvc-sync,body:has(.wvc:not([data-view=split])) .wvc-sync{opacity:.5}
         .wvc-pane{display:flex;flex-direction:column;flex:1 1 50%;min-width:0;background:#fff}
         .wvc-pane header{padding:6px 12px;border-bottom:3px solid #8795a6;font-size:13px}
@@ -311,6 +316,16 @@ final class Ui
                     layout();
                 });
             });
+            // Schließen: im Overlay das Backend benachrichtigen, im eigenen Tab den Tab schließen
+            function close() {
+                if (window.parent !== window) { window.parent.postMessage({workversion: 'close'}, window.location.origin); return; }
+                window.close();
+                if (!window.closed && history.length > 1) history.back();
+            }
+            document.querySelector('[data-close]').addEventListener('click', close);
+            function onKey(e) { if ('Escape' === e.key) close(); }
+            document.addEventListener('keydown', onKey);
+            frames.forEach(function (f) { f.addEventListener('load', function () { try { f.contentWindow.document.addEventListener('keydown', onKey); } catch (e) {} }); });
             window.addEventListener('resize', layout);
             layout();
         })();

@@ -7,6 +7,29 @@ rex_extension::register('ART_DELETED', static function (rex_extension_point $ep)
     WorkVersion::articleDeleted((int) $ep->getParam('id'));
 });
 
+// Vorschau der Arbeitsversion im Frontend (?rex_version=1): REDAXO prüft nur die Anmeldung im Backend.
+// Hier zusätzlich die Rechte am Artikel (Kategorie, Sprache) – wer ihn nicht bearbeiten darf, sieht auch die Arbeitsversion nicht.
+if (rex::isFrontend() && WorkVersion::WORK === rex_request('rex_version', 'int')) {
+    rex_extension::register('ART_INIT', static function (rex_extension_point $ep): void {
+        $articleId = rex_type::nullOrInt($ep->getParam('article_id'));
+        if (!$ep->getParam('article') instanceof rex_article_content || null === $articleId || $articleId !== rex_article::getCurrentId()) {
+            return;
+        }
+        $user = rex_backend_login::createUser();
+        if (null === $user) {
+            return; // ohne Anmeldung lehnt das Plugin structure/version selbst ab
+        }
+        $clangId = rex_clang::getCurrentId();
+        $article = rex_article::get($articleId, $clangId);
+        if (null !== $article && $user->getComplexPerm('structure')->hasCategoryPerm($article->getCategoryId()) && $user->getComplexPerm('clang')->hasPerm($clangId)) {
+            return;
+        }
+        rex_response::setStatus(rex_response::HTTP_FORBIDDEN);
+        rex_response::sendPage((new rex_fragment(['content' => '<p>' . rex_escape(rex_i18n::msg('workversion_no_permission')) . '</p>']))->parse('core/fe_ooops.php'));
+        exit;
+    }, rex_extension::EARLY);
+}
+
 if (!rex::isBackend() || null === rex::getUser() || !rex_plugin::get('structure', 'version')->isAvailable()) {
     return;
 }
