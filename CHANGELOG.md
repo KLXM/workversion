@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- **Fehler beim ersten Veröffentlichen behoben** („There is no active transaction“ in `rex_sql::transactional()`): Das Plugin `structure/history` gleicht beim ersten Schnappschuss seine Tabelle per `ALTER TABLE` an, und das beendet in MySQL/MariaDB die laufende Transaktion. Die Tabelle wird jetzt vorher geprüft. Endet eine Transaktion trotzdem vorzeitig (DDL aus einem anderen AddOn), wird nicht mehr blind committet oder zurückgerollt, sondern eine Warnung ins Systemlog geschrieben. Bisher waren die Blöcke in diesem Fall meist schon veröffentlicht, aber der Artikel-Cache wurde nicht geleert.
+- **Farben aus dem Core**: Leiste, Struktur, Dialog und Ansichtsfenster nutzen die CSS-Variablen des REDAXO-Cores (`--rex-color-*`, REDAXO 6) mit Rückfallwerten für REDAXO 5 – siehe „Styleguide“ in der README. Eigene Dunkel-Regeln entfallen weitgehend.
+- **Signalleiste**: Eine offene Arbeitsversion ist in Bernstein (`--rex-color-warning`) gekennzeichnet – Streifen links an der Leiste, zarte Fläche, Etikett „Arbeitsversion“ und eine dünne Linie über dem ganzen Inhaltsbereich. „Veröffentlichen“ in der Akzentfarbe des Cores, „Live“ in der Erfolgsfarbe.
+- Screenshots aktualisiert (hell und dunkel, Ansichtsfenster), jetzt unter `docs/assets/`.
+
 ## 1.5.0
 
 - **Ansicht im Stil von Linkmap und MediaPlace**: dunkle Kopfzeile mit Umschalter Arbeitsversion / Live / Nebeneinander,

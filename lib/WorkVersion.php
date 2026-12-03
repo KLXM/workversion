@@ -9,9 +9,11 @@ use rex_article_cache;
 use rex_article_slice_history;
 use rex_extension;
 use rex_extension_point_art_content_updated;
+use rex_logger;
 use rex_plugin;
 use rex_sql;
 use rex_user;
+use Throwable;
 
 /**
  * Arbeitsversion eines Artikels auf Grundlage des Core-Plugins structure/version (Revision 1 der Blöcke).
@@ -146,6 +148,11 @@ final class WorkVersion
     public function publish(): bool
     {
         $published = false;
+        // Die History gleicht ihre Tabelle beim ersten Schnappschuss per ALTER TABLE an. ALTER beendet in MySQL/MariaDB
+        // jede offene Transaktion (impliziter Commit) – deshalb vorher, außerhalb der Transaktion.
+        if (rex_plugin::get('structure', 'history')->isAvailable()) {
+            rex_article_slice_history::checkTables();
+        }
         $this->locked(function () use (&$published): void {
             if ([] === $this->slices(self::WORK) || !$this->isOpen()) {
                 return;
@@ -444,6 +451,34 @@ final class WorkVersion
         rex_sql::factory()->setQuery('DELETE FROM ' . rex::getTable('workversion') . ' WHERE article_id = ? AND clang_id = ?', [$this->articleId, $this->clangId]);
     }
 
+    /**
+     * Wie rex_sql::transactional(), aber robust gegen einen impliziten Commit mittendrin (DDL wie ALTER/CREATE/TRUNCATE
+     * aus einem anderen AddOn): Ist die Transaktion schon beendet, wird nicht mehr committet oder zurückgerollt – sonst
+     * verdeckt „There is no active transaction“ den eigentlichen Ablauf bzw. Fehler.
+     */
+    private static function transaction(rex_sql $sql, callable $callback): void
+    {
+        $outer = $sql->inTransaction();
+        if (!$outer) {
+            $sql->beginTransaction();
+        }
+        try {
+            $callback();
+            if (!$outer) {
+                if ($sql->inTransaction()) {
+                    $sql->commit();
+                } else {
+                    rex_logger::factory()->log('warning', 'Arbeitsversion: Transaktion wurde vorzeitig beendet (impliziter Commit, z. B. ALTER TABLE eines anderen AddOns) – Änderungen sind trotzdem gespeichert.');
+                }
+            }
+        } catch (Throwable $e) {
+            if (!$outer && $sql->inTransaction()) {
+                $sql->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     /** Zwei gleichzeitige Aufrufe dürfen die Blöcke nicht doppelt anlegen; bei Fehlern bleibt alles beim Alten */
     private function locked(callable $callback): void
     {
@@ -453,7 +488,7 @@ final class WorkVersion
             return;
         }
         try {
-            $sql->transactional($callback);
+            self::transaction($sql, $callback);
         } finally {
             $sql->getArray('SELECT RELEASE_LOCK(?) l', [$name]);
         }
