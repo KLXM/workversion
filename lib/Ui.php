@@ -305,8 +305,8 @@ final class Ui
     }
 
     private const COMPARE_CSS = <<<'CSS'
-        :root{--bg:#e9edf2;--modal:#fff;--head:#324050;--bar:#f3f6fb;--border:#dfe3e9;--text:#324050;--muted:#5b6670;--link:#2f6ea8;--live:#2f7a52;--work:#8a4b00;--work-bg:#fff3e0}
-        @media (prefers-color-scheme:dark){:root{--bg:#151a23;--modal:#1a202c;--head:#2d3748;--bar:#212836;--border:#3a4557;--text:#d5dbe3;--muted:#a3adba;--link:#7fb3e6;--live:#7ccf9f;--work:#e0a458;--work-bg:#3b2f1e}}
+        :root{--bg:#e9edf2;--modal:#fff;--head:#324050;--bar:#f3f6fb;--border:#dfe3e9;--text:#324050;--muted:#566270;--link:#1f6fb2;--live:var(--rex-color-success-text,#1e7a4a);--work:color-mix(in srgb,var(--rex-color-warning,#f0b400) 45%,var(--text));--work-bg:var(--rex-color-warning-subtle,rgb(240 180 0 / .14))}
+        @media (prefers-color-scheme:dark){:root{--bg:#151a23;--modal:#1a202c;--head:#2d3748;--bar:#212836;--border:#3a4557;--text:#d5dbe3;--muted:#a3adba;--link:#7abaec;--live:var(--rex-color-success-text,#4cc787);--work-bg:var(--rex-color-warning-subtle,rgb(240 180 0 / .16))}}
         *{box-sizing:border-box}html,body{height:100%;margin:0}
         body{display:flex;flex-direction:column;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--modal)}
         .wvc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:48px;padding:8px 10px 8px 14px;background:var(--head);color:#fff}
